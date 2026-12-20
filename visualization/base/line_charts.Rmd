@@ -1,4 +1,6 @@
 ---
+pagetitle: "Line charts in base R with plot() and lines(): slides"
+description: "Slides on base R line charts with plot(): types l, b, o and c, line color, lty and lwd, points(), lines(), and ylim axis range."
 output: _output.yaml
 ---
 

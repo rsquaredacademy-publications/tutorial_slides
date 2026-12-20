@@ -1,4 +1,6 @@
 ---
+pagetitle: "Set up Git and GitHub in RStudio: configure, clone, push"
+description: "Slides on Git and GitHub in RStudio: configure Git, connect to GitHub, create and clone a repository, make and push changes, configure RStudio."
 output: _output.yaml
 ---
 

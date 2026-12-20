@@ -1,4 +1,6 @@
 ---
+pagetitle: "GitHub projects in RStudio, and GitHub Pages (slides)"
+description: "Slides on starting a GitHub project in RStudio, moving an existing project, a tour of GitHub features, and hosting a site with GitHub Pages."
 output: _output.yaml
 ---
 

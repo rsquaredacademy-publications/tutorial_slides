@@ -1,4 +1,6 @@
 ---
+pagetitle: "Git commands: config, init, status, add, commit, push, pull"
+description: "Slides listing Git commands: git --help, --version, config, init, clone, status, diff, add, reset, commit, push, fetch, merge, pull, log, show and remote."
 output: _output.yaml
 ---
 
