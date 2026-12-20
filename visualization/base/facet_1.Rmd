@@ -1,4 +1,6 @@
 ---
+pagetitle: "Multiple plots in base R: par(mfrow) and layout()"
+description: "Slides on arranging multiple base R plots: par(mfrow) and par(mfcol) grids, layout() with matrix(), widths and heights, and Case Studies 1-9."
 output: _output.yaml
 ---
 

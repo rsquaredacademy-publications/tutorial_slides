@@ -1,4 +1,6 @@
 ---
+pagetitle: "Bar charts in base R with barplot(): slides with code"
+description: "Slides on base R bar charts with plot() and barplot(): horizontal, stacked and grouped bars, widths, labels, colors, borders, legends, axes and titles."
 output: _output.yaml
 ---
 

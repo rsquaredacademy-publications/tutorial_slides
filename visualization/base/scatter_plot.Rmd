@@ -1,4 +1,6 @@
 ---
+pagetitle: "Scatter plots in base R with plot(): shapes, sizes, lines"
+description: "Slides on base R scatter plots: plot() with pch shapes, cex sizes, col and bg colors, abline() horizontal and vertical lines, and lm() regression lines."
 output: _output.yaml
 ---
 
