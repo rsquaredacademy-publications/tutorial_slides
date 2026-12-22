@@ -6,3 +6,5 @@
 .xls
 .txt
 .png
+/dist-pages/
+/.wrangler/
