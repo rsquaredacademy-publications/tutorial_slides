@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /*.csv$
+Disallow: /*.xlsx$
+Disallow: /*.sqlite$
+
+Sitemap: https://slides.rsquaredacademy.com/sitemap.xml
