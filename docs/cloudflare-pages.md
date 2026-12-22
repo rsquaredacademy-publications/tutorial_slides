@@ -21,9 +21,10 @@ add new public assets to Git before building. Build scripts, this document,
 `.Rproj`, `.Rmd`, README, or data files: live checks on 2026-12-22 show Netlify
 serves them. Nested package manifests and slide dependencies are kept too.
 
-The generated `robots.txt` uses LF line endings without a BOM to match the live
-response byte for byte, including on Windows checkouts with `core.autocrlf=true`.
-Other copied assets retain their checkout bytes.
+Every file is written from its Git blob at `HEAD` (`git cat-file --batch`), not
+from the checkout, so the output is byte-equal to what Git holds and Netlify
+serves, also on Windows checkouts with `core.autocrlf=true` (381 files there
+have CRLF in the checkout and LF in Git). Commit a change before building it.
 
 Every file larger than 25 MiB (26,214,400 bytes) is omitted and gets an explicit
 302 in `dist-pages/_redirects` pointing at the same repository path under
@@ -34,10 +35,10 @@ Raw responses use `text/plain; charset=utf-8` for the CSV and
 `application/octet-stream` for SQLite. These targets track `master`; future
 changes there affect downloads independently of the Pages build.
 
-There is no checked-in site `404.html`. Netlify returns its default HTML page
-with HTTP 404. `scripts/pages-404.html` captures that live response from
-2026-12-22; the build copies it to the output as `404.html` unless a public root
-404 already exists. A top-level 404 is required to disable Pages' default SPA
+There is no checked-in site `404.html`; Netlify shows its own branded default
+page with HTTP 404. Pages must not serve Netlify's page, so the build copies the
+plain Rsquared Academy page `scripts/pages-404.html` to the output as `404.html`
+unless a public root 404 already exists. A top-level 404 is required to disable Pages' default SPA
 fallback, so missing paths continue returning 404 instead of the home page.
 
 Pages automatically redirects `.html` URLs to extensionless paths (and

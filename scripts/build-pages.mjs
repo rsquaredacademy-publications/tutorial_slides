@@ -1,5 +1,5 @@
-import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
+import { execFileSync, spawnSync } from 'node:child_process';
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -11,9 +11,21 @@ const rawBase = 'https://raw.githubusercontent.com/rsquaredacademy-publications/
 // Netlify publishes the checked-in root. Keep source/data/project files too:
 // live probes confirm that .Rproj, .Rmd and README.md are public assets.
 // .gitignore returns 404; the remaining exclusions are Pages build machinery.
-const files = execFileSync('git', ['ls-files', '-z'], { cwd: root, encoding: 'utf8' })
-  .split('\0')
-  .filter(Boolean)
+// Files are read from Git blobs at HEAD, never from the checkout: a Windows
+// checkout with core.autocrlf=true has CRLF in 381 files that Git (and so
+// Netlify) holds as LF. The output must equal what Netlify serves.
+const entries = new Map(
+  execFileSync('git', ['ls-tree', '-r', '-z', 'HEAD'], { cwd: root, encoding: 'utf8', maxBuffer: 64 * 1024 * 1024 })
+    .split('\0')
+    .filter(Boolean)
+    .map(line => {
+      const [meta, path] = line.split('\t');
+      const [mode, type, oid] = meta.split(' ');
+      return [path, { mode, type, oid }];
+    })
+    .filter(([, entry]) => entry.type === 'blob' && entry.mode !== '120000'),
+);
+const files = [...entries.keys()]
   .filter(path => path !== '.gitignore'
     && path !== 'docs/cloudflare-pages.md'
     && !['.git', 'scripts', 'dist-pages', '.wrangler'].includes(path.split('/')[0]))
@@ -38,29 +50,42 @@ function writeAsset(path, data) {
   bytes += data.length;
 }
 
+function readBlobs(paths) {
+  const result = spawnSync('git', ['cat-file', '--batch'], {
+    cwd: root,
+    input: paths.map(path => entries.get(path).oid).join('\n') + '\n',
+    maxBuffer: 2 * 1024 * 1024 * 1024,
+  });
+  if (result.status !== 0) throw new Error(`git cat-file failed: ${result.stderr}`);
+  const out = result.stdout;
+  const blobs = new Map();
+  let offset = 0;
+  for (const path of paths) {
+    const end = out.indexOf(0x0a, offset);
+    const [oid, type, sizeText] = out.subarray(offset, end).toString('utf8').split(' ');
+    if (oid !== entries.get(path).oid || type !== 'blob') throw new Error(`Unexpected cat-file header for ${path}`);
+    const size = Number(sizeText);
+    blobs.set(path, out.subarray(end + 1, end + 1 + size));
+    offset = end + 1 + size + 1;
+  }
+  return blobs;
+}
+
+const blobs = readBlobs(files);
 for (const path of files) {
-  const source = join(root, path);
-  const size = statSync(source).size;
+  const data = blobs.get(path);
+  const size = data.length;
   if (size > maxBytes) {
     const urlPath = '/' + path.split('/').map(encodeURIComponent).join('/');
     redirects.push(`${urlPath} ${rawBase}${urlPath.slice(1)} 302`);
     console.log(`Redirect: ${path} (${size} bytes)`);
     continue;
   }
-  if (path === 'robots.txt') {
-    // Windows autocrlf must not change the live LF robots response (no BOM).
-    writeAsset(path, Buffer.from(readFileSync(source, 'utf8').replace(/\r\n/g, '\n')));
-  } else {
-    const target = join(output, path);
-    mkdirSync(dirname(target), { recursive: true });
-    copyFileSync(source, target);
-    count++;
-    bytes += size;
-  }
+  writeAsset(path, data);
 }
 
 if (!existsSync(join(output, '404.html'))) {
-  // Snapshot of the live Netlify default 404; also disables Pages' SPA fallback.
+  // Plain Rsquared Academy 404; a root 404.html also disables Pages' SPA fallback.
   writeAsset('404.html', readFileSync(join(root, 'scripts/pages-404.html')));
 }
 writeAsset('_redirects', Buffer.from(redirects.join('\n') + (redirects.length ? '\n' : '')));
