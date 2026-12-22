@@ -89,4 +89,17 @@ if (!existsSync(join(output, '404.html'))) {
   writeAsset('404.html', readFileSync(join(root, 'scripts/pages-404.html')));
 }
 writeAsset('_redirects', Buffer.from(redirects.join('\n') + (redirects.length ? '\n' : '')));
+if (files.includes('_headers')) {
+  throw new Error('Root _headers exists; merge its rules explicitly before building Pages.');
+}
+// Cloudflare Pages copies (rsq-slides.pages.dev and per-deployment URLs) are
+// duplicates of the real hostname: keep them out of search indexes. The real
+// hostname matches neither rule and stays indexable.
+writeAsset('_headers', Buffer.from([
+  'https://:project.pages.dev/*',
+  '  X-Robots-Tag: noindex',
+  'https://:version.:project.pages.dev/*',
+  '  X-Robots-Tag: noindex',
+  '',
+].join('\n')));
 console.log(JSON.stringify({ output, files: count, bytes, maxFileBytes: maxBytes, redirects: redirects.length }, null, 2));
